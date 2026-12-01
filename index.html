@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0f172a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Scoreboard 101">
+<title>Scoreboard for 101</title>
+<style>
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    background-color: #0f172a;
+    color: #f8fafc;
+    overflow: hidden;
+    user-select: none;
+  }
+  .app-container {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    width: 100%;
+    max-width: 600px;
+    margin: 0 auto;
+    position: relative;
+    padding: 12px 16px;
+  }
+  .top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #1e293b;
+    flex-shrink: 0;
+  }
+  .app-title {
+    font-size: 0.95rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    color: #94a3b8;
+    text-transform: uppercase;
+    text-align: center;
+  }
+  .btn-undo {
+    background-color: #334155;
+    color: #f1f5f9;
+    border: 1px solid #475569;
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn-undo:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+  .btn-undo:active:not(:disabled) {
+    background-color: #475569;
+  }
+  .btn-reset {
+    background-color: #991b1b;
+    color: #fecaca;
+    border: 1px solid #b91c1c;
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn-reset:active {
+    background-color: #b91c1c;
+  }
+  .teams-area {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-evenly;
+    gap: 12px;
+    padding: 8px 0;
+    position: relative;
+  }
+  .team-card {
+    flex: 1;
+    background-color: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 16px;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    position: relative;
+  }
+  .team-name-row {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+  .team-name-input {
+    background: transparent;
+    border: none;
+    border-bottom: 1px dashed #475569;
+    color: #e2e8f0;
+    font-size: 1.25rem;
+    font-weight: 700;
+    text-align: center;
+    padding: 4px 8px;
+    width: 75%;
+    outline: none;
+  }
+  .team-name-input:focus {
+    border-bottom: 2px solid #38bdf8;
+    color: #ffffff;
+  }
+  .score-display-row {
+    display: flex;
+    justify-content: center;
+    align-items: baseline;
+    gap: 8px;
+    margin: auto 0;
+  }
+  .main-score {
+    font-size: 4.5rem;
+    font-weight: 800;
+    line-height: 1;
+    color: #ffffff;
+  }
+  .prev-score {
+    font-size: 1.2rem;
+    font-weight: 600;
+    color: #94a3b8;
+  }
+  .action-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    width: 100%;
+  }
+  .btn-plus {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background-color: #2563eb;
+    color: #ffffff;
+    border: none;
+    font-size: 1.25rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .btn-plus:active {
+    background-color: #1d4ed8;
+  }
+  .inline-selector {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1;
+    overflow: hidden;
+  }
+  .number-select {
+    background-color: #0f172a;
+    color: #f8fafc;
+    border: 1px solid #38bdf8;
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 1rem;
+    font-weight: 700;
+    outline: none;
+    min-width: 74px;
+  }
+  .btn-confirm-add {
+    background-color: #16a34a;
+    color: #ffffff;
+    border: none;
+    border-radius: 8px;
+    padding: 9px 14px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    flex: 1;
+    text-align: center;
+  }
+  .btn-confirm-add:active {
+    background-color: #15803d;
+  }
+  /* Side Middle Egg Widget */
+  .egg-widget {
+    position: fixed;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    background-color: #1e293b;
+    border: 2px solid #f59e0b;
+    border-radius: 12px;
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+    z-index: 40;
+    cursor: pointer;
+  }
+  .egg-top-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .egg-emoji, .egg-number {
+    font-size: 1.5rem;
+    line-height: 1;
+    font-weight: 800;
+    color: #fbbf24;
+  }
+  .egg-selected-under {
+    font-size: 1.5rem;
+    line-height: 1.1;
+    font-weight: 800;
+    color: #fde68a;
+    margin-top: 4px;
+  }
+  /* Modal Overlay for Egg Even Number Selection & Reset Confirm */
+  .modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(2, 6, 23, 0.78);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .modal-backdrop.open {
+    display: flex;
+  }
+  .modal-box {
+    background-color: #1e293b;
+    border: 1px solid #475569;
+    border-radius: 16px;
+    padding: 18px;
+    width: 100%;
+    max-width: 340px;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.6);
+  }
+  .modal-title {
+    font-size: 1.1rem;
+    font-weight: 700;
+    margin: 0 0 12px 0;
+    text-align: center;
+    color: #f8fafc;
+  }
+  .even-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+    max-height: 260px;
+    overflow-y: auto;
+    margin-bottom: 14px;
+  }
+  .even-btn {
+    background-color: #0f172a;
+    color: #fbbf24;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 10px 0;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .even-btn.active {
+    background-color: #f59e0b;
+    color: #0f172a;
+    border-color: #fbbf24;
+  }
+  .modal-close-btn {
+    width: 100%;
+    background-color: #334155;
+    color: #f8fafc;
+    border: none;
+    border-radius: 8px;
+    padding: 10px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .confirm-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 14px;
+  }
+  .confirm-actions button {
+    flex: 1;
+    padding: 10px;
+    border-radius: 8px;
+    border: none;
+    font-weight: 700;
+    font-size: 0.95rem;
+    cursor: pointer;
+  }
+  .btn-cancel {
+    background-color: #334155;
+    color: #f8fafc;
+  }
+  .btn-danger {
+    background-color: #dc2626;
+    color: #ffffff;
+  }
+</style>
+</head>
+<body>
+
+<div class="app-container">
+  <!-- Top Bar with Undo on left and Reset on right (separated from each other and from + buttons) -->
+  <div class="top-bar">
+    <button id="undoBtn" class="btn-undo" disabled>Undo</button>
+    <div class="app-title">Scoreboard for 101</div>
+    <button id="resetBtn" class="btn-reset">Reset</button>
+  </div>
+
+  <!-- Two Teams Area -->
+  <div class="teams-area">
+    <!-- Team 1 -->
+    <div class="team-card">
+      <div class="team-name-row">
+        <input id="team1Name" class="team-name-input" type="text" value="Team 1" aria-label="Team 1 Name">
+      </div>
+      <div class="score-display-row">
+        <span id="team1Score" class="main-score">0</span>
+        <span id="team1Prev" class="prev-score"></span>
+      </div>
+      <div class="action-row">
+        <button id="team1PlusBtn" class="btn-plus" aria-label="Add points to Team 1">+</button>
+        <div id="team1SelectorArea" class="inline-selector" style="display: none;">
+          <select id="team1Select" class="number-select"></select>
+          <button id="team1ConfirmBtn" class="btn-confirm-add">add 1</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Team 2 -->
+    <div class="team-card">
+      <div class="team-name-row">
+        <input id="team2Name" class="team-name-input" type="text" value="Team 2" aria-label="Team 2 Name">
+      </div>
+      <div class="score-display-row">
+        <span id="team2Score" class="main-score">0</span>
+        <span id="team2Prev" class="prev-score"></span>
+      </div>
+      <div class="action-row">
+        <button id="team2PlusBtn" class="btn-plus" aria-label="Add points to Team 2">+</button>
+        <div id="team2SelectorArea" class="inline-selector" style="display: none;">
+          <select id="team2Select" class="number-select"></select>
+          <button id="team2ConfirmBtn" class="btn-confirm-add">add 1</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Middle Side Egg Rectangle -->
+<div id="eggWidget" class="egg-widget" role="button" tabindex="0" aria-label="Egg Counter">
+  <div class="egg-top-row">
+    <span class="egg-emoji">🥚</span>
+    <span id="eggRightNumber" class="egg-number">0</span>
+  </div>
+  <div id="eggUnderNumber" class="egg-selected-under" style="display: none;"></div>
+</div>
+
+<!-- Even Number Selector Modal for Egg -->
+<div id="eggModal" class="modal-backdrop">
+  <div class="modal-box">
+    <h3 class="modal-title">🥚 Select Even Number</h3>
+    <div id="evenGrid" class="even-grid"></div>
+    <button id="closeEggModal" class="modal-close-btn">Close</button>
+  </div>
+</div>
+
+<!-- Reset Confirmation Modal -->
+<div id="resetModal" class="modal-backdrop">
+  <div class="modal-box">
+    <h3 class="modal-title">Reset All Scores?</h3>
+    <p style="text-align:center; color:#cbd5e1; font-size:0.9rem; margin:0;">This will clear current scores, previous scores, and history.</p>
+    <div class="confirm-actions">
+      <button id="cancelResetBtn" class="btn-cancel">Cancel</button>
+      <button id="confirmResetBtn" class="btn-danger">Reset</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // --- PWA Manifest & Service Worker Setup for Standalone Install + Offline ---
+  (function setupPWA() {
+    const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="110" fill="#0f172a"/><rect x="36" y="36" width="440" height="440" rx="84" fill="#1e293b" stroke="#38bdf8" stroke-width="16"/><text x="256" y="235" font-family="sans-serif" font-weight="900" font-size="145" fill="#ffffff" text-anchor="middle">101</text><text x="256" y="355" font-family="sans-serif" font-weight="700" font-size="68" fill="#38bdf8" text-anchor="middle">SCORE</text></svg>`;
+    const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(iconSvg);
+
+    const manifest = {
+      name: "Scoreboard for 101",
+      short_name: "Scoreboard 101",
+      description: "Offline Scoreboard App for 101",
+      start_url: "./",
+      display: "standalone",
+      orientation: "portrait",
+      background_color: "#0f172a",
+      theme_color: "#0f172a",
+      icons: [
+        { src: iconUrl, sizes: "192x192", type: "image/svg+xml", purpose: "any maskable" },
+        { src: iconUrl, sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" }
+      ]
+    };
+
+    const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+    const manifestLink = document.createElement('link');
+    manifestLink.rel = 'manifest';
+    manifestLink.href = URL.createObjectURL(manifestBlob);
+    document.head.appendChild(manifestLink);
+
+    const appleIcon = document.createElement('link');
+    appleIcon.rel = 'apple-touch-icon';
+    appleIcon.href = iconUrl;
+    document.head.appendChild(appleIcon);
+
+    if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
+      const swCode = `
+        const CACHE_NAME = 'scoreboard-101-v1';
+        self.addEventListener('install', (event) => {
+          event.waitUntil(
+            caches.open(CACHE_NAME).then((cache) => cache.addAll([self.location.href, './']))
+          );
+          self.skipWaiting();
+        });
+        self.addEventListener('activate', (event) => {
+          event.waitUntil(self.clients.claim());
+        });
+        self.addEventListener('fetch', (event) => {
+          event.respondWith(
+            caches.match(event.request).then((cached) => {
+              return cached || fetch(event.request).then((response) => {
+                const clone = response.clone();
+                caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+                return response;
+              }).catch(() => cached);
+            })
+          );
+        });
+      `;
+      const swBlob = new Blob([swCode], { type: 'application/javascript' });
+      const swUrl = URL.createObjectURL(swBlob);
+      navigator.serviceWorker.register(swUrl).catch(() => {});
+    }
+  })();
+
+  // --- App State ---
+  const STORAGE_KEY = 'scoreboard_101_state_v1';
+  let state = {
+    team1Name: 'Team 1',
+    team2Name: 'Team 2',
+    team1Score: 0,
+    team2Score: 0,
+    team1Prev: null,
+    team2Prev: null,
+    eggValue: 0,
+    eggUnderSelected: false,
+    history: []
+  };
+
+  function loadState() {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        state = { ...state, ...JSON.parse(saved) };
+      }
+    } catch (e) {}
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (e) {}
+  }
+
+  // --- Elements ---
+  const team1NameInput = document.getElementById('team1Name');
+  const team2NameInput = document.getElementById('team2Name');
+  const team1ScoreEl = document.getElementById('team1Score');
+  const team2ScoreEl = document.getElementById('team2Score');
+  const team1PrevEl = document.getElementById('team1Prev');
+  const team2PrevEl = document.getElementById('team2Prev');
+
+  const team1PlusBtn = document.getElementById('team1PlusBtn');
+  const team1SelectorArea = document.getElementById('team1SelectorArea');
+  const team1Select = document.getElementById('team1Select');
+  const team1ConfirmBtn = document.getElementById('team1ConfirmBtn');
+
+  const team2PlusBtn = document.getElementById('team2PlusBtn');
+  const team2SelectorArea = document.getElementById('team2SelectorArea');
+  const team2Select = document.getElementById('team2Select');
+  const team2ConfirmBtn = document.getElementById('team2ConfirmBtn');
+
+  const undoBtn = document.getElementById('undoBtn');
+  const resetBtn = document.getElementById('resetBtn');
+
+  const eggWidget = document.getElementById('eggWidget');
+  const eggRightNumber = document.getElementById('eggRightNumber');
+  const eggUnderNumber = document.getElementById('eggUnderNumber');
+  const eggModal = document.getElementById('eggModal');
+  const evenGrid = document.getElementById('evenGrid');
+  const closeEggModal = document.getElementById('closeEggModal');
+
+  const resetModal = document.getElementById('resetModal');
+  const cancelResetBtn = document.getElementById('cancelResetBtn');
+  const confirmResetBtn = document.getElementById('confirmResetBtn');
+
+  // Populate 1 to 102 dropdowns
+  function populatePointSelect(selectEl) {
+    for (let i = 1; i <= 102; i++) {
+      const opt = document.createElement('option');
+      opt.value = i;
+      opt.textContent = i;
+      selectEl.appendChild(opt);
+    }
+  }
+  populatePointSelect(team1Select);
+  populatePointSelect(team2Select);
+
+  // Populate even numbers (0 to 50) for Egg selector
+  function renderEvenGrid() {
+    evenGrid.innerHTML = '';
+    for (let n = 0; n <= 50; n += 2) {
+      const btn = document.createElement('button');
+      btn.className = 'even-btn' + (state.eggValue === n && state.eggUnderSelected ? ' active' : '');
+      btn.textContent = n;
+      btn.addEventListener('click', () => {
+        state.eggValue = n;
+        state.eggUnderSelected = true;
+        saveState();
+        render();
+        eggModal.classList.remove('open');
+      });
+      evenGrid.appendChild(btn);
+    }
+  }
+
+  function render() {
+    team1NameInput.value = state.team1Name;
+    team2NameInput.value = state.team2Name;
+    team1ScoreEl.textContent = state.team1Score;
+    team2ScoreEl.textContent = state.team2Score;
+
+    team1PrevEl.textContent = state.team1Prev !== null ? `(${state.team1Prev})` : '';
+    team2PrevEl.textContent = state.team2Prev !== null ? `(${state.team2Prev})` : '';
+
+    undoBtn.disabled = state.history.length === 0;
+
+    eggRightNumber.textContent = state.eggValue;
+    if (state.eggUnderSelected) {
+      eggUnderNumber.style.display = 'block';
+      eggUnderNumber.textContent = state.eggValue;
+    } else {
+      eggUnderNumber.style.display = 'none';
+    }
+  }
+
+  // Team Name Listeners
+  team1NameInput.addEventListener('input', (e) => {
+    state.team1Name = e.target.value;
+    saveState();
+  });
+  team2NameInput.addEventListener('input', (e) => {
+    state.team2Name = e.target.value;
+    saveState();
+  });
+
+  // Plus Button Toggles
+  team1PlusBtn.addEventListener('click', () => {
+    const isHidden = team1SelectorArea.style.display === 'none';
+    team1SelectorArea.style.display = isHidden ? 'flex' : 'none';
+    team2SelectorArea.style.display = 'none';
+  });
+
+  team2PlusBtn.addEventListener('click', () => {
+    const isHidden = team2SelectorArea.style.display === 'none';
+    team2SelectorArea.style.display = isHidden ? 'flex' : 'none';
+    team1SelectorArea.style.display = 'none';
+  });
+
+  // Update "add 'number'" button text dynamically
+  team1Select.addEventListener('change', () => {
+    team1ConfirmBtn.textContent = `add ${team1Select.value}`;
+  });
+  team2Select.addEventListener('change', () => {
+    team2ConfirmBtn.textContent = `add ${team2Select.value}`;
+  });
+
+  // Confirm Add Points
+  team1ConfirmBtn.addEventListener('click', () => {
+    const pts = parseInt(team1Select.value, 10);
+    state.history.push({
+      team1Score: state.team1Score,
+      team2Score: state.team2Score,
+      team1Prev: state.team1Prev,
+      team2Prev: state.team2Prev
+    });
+    state.team1Prev = state.team1Score;
+    state.team1Score += pts;
+    team1SelectorArea.style.display = 'none';
+    saveState();
+    render();
+  });
+
+  team2ConfirmBtn.addEventListener('click', () => {
+    const pts = parseInt(team2Select.value, 10);
+    state.history.push({
+      team1Score: state.team1Score,
+      team2Score: state.team2Score,
+      team1Prev: state.team1Prev,
+      team2Prev: state.team2Prev
+    });
+    state.team2Prev = state.team2Score;
+    state.team2Score += pts;
+    team2SelectorArea.style.display = 'none';
+    saveState();
+    render();
+  });
+
+  // Undo
+  undoBtn.addEventListener('click', () => {
+    if (state.history.length === 0) return;
+    const last = state.history.pop();
+    state.team1Score = last.team1Score;
+    state.team2Score = last.team2Score;
+    state.team1Prev = last.team1Prev;
+    state.team2Prev = last.team2Prev;
+    saveState();
+    render();
+  });
+
+  // Reset
+  resetBtn.addEventListener('click', () => {
+    resetModal.classList.add('open');
+  });
+  cancelResetBtn.addEventListener('click', () => {
+    resetModal.classList.remove('open');
+  });
+  confirmResetBtn.addEventListener('click', () => {
+    state.team1Score = 0;
+    state.team2Score = 0;
+    state.team1Prev = null;
+    state.team2Prev = null;
+    state.eggValue = 0;
+    state.eggUnderSelected = false;
+    state.history = [];
+    team1SelectorArea.style.display = 'none';
+    team2SelectorArea.style.display = 'none';
+    resetModal.classList.remove('open');
+    saveState();
+    render();
+  });
+
+  // Egg Widget Modal
+  eggWidget.addEventListener('click', () => {
+    renderEvenGrid();
+    eggModal.classList.add('open');
+  });
+  closeEggModal.addEventListener('click', () => {
+    eggModal.classList.remove('open');
+  });
+
+  // Initialize
+  loadState();
+  render();
+</script>
+</body>
+</html>
