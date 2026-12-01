@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Scoreboard 101" />
+  <title>Scoreboard for 101</title>
+  <link id="manifest-link" rel="manifest" />
+  <link id="apple-icon" rel="apple-touch-icon" />
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background-color: #0f172a;
+      color: #f8fafc;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      overflow: hidden;
+    }
+
+    .app-container {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 12px 16px 16px;
+      position: relative;
+    }
+
+    /* Header Bar */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #1e293b;
+      flex-shrink: 0;
+    }
+
+    .header-title {
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      color: #94a3b8;
+      text-transform: uppercase;
+      text-align: center;
+    }
+
+    .btn-header {
+      border: none;
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.1s, opacity 0.15s;
+    }
+
+    .btn-header:active {
+      transform: scale(0.95);
+    }
+
+    .btn-undo {
+      background-color: #334155;
+      color: #f8fafc;
+    }
+
+    .btn-undo:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-reset {
+      background-color: #991b1b;
+      color: #fee2e2;
+    }
+
+    /* Main Scoreboard Area */
+    .teams-wrapper {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-evenly;
+      gap: 12px;
+      padding: 8px 0;
+      position: relative;
+    }
+
+    .team-card {
+      background-color: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 18px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      flex: 1;
+      max-height: 46%;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+    }
+
+    /* Editable Team Name */
+    .team-name-row {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .team-name-input {
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      color: #cbd5e1;
+      font-size: 20px;
+      font-weight: 700;
+      text-align: center;
+      width: 85%;
+      padding: 4px 8px;
+      user-select: text;
+      transition: border-color 0.15s, background-color 0.15s;
+    }
+
+    .team-name-input:focus {
+      outline: none;
+      border-color: #38bdf8;
+      background-color: #0f172a;
+      color: #ffffff;
+    }
+
+    /* Centered Big Score + Previous Score in Parentheses */
+    .score-display-area {
+      display: flex;
+      align-items: baseline;
+      justify-content: center;
+      gap: 8px;
+      margin: auto 0;
+    }
+
+    .main-score {
+      font-size: 68px;
+      font-weight: 800;
+      line-height: 1;
+      color: #ffffff;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .prev-score {
+      font-size: 20px;
+      font-weight: 600;
+      color: #94a3b8;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Bottom Row: Small '+' Button on Left + Free Row Space Beside It */
+    .action-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 42px;
+      width: 100%;
+    }
+
+    .btn-plus {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      border: 1px solid #3b82f6;
+      background-color: #1d4ed8;
+      color: #ffffff;
+      font-size: 18px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background-color 0.15s, transform 0.1s;
+    }
+
+    .btn-plus.active {
+      background-color: #334155;
+      border-color: #64748b;
+      color: #cbd5e1;
+    }
+
+    .btn-plus:active {
+      transform: scale(0.93);
+    }
+
+    .inline-selector-space {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      height: 38px;
+    }
+
+    .inline-selector-space.hidden {
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .point-select {
+      height: 38px;
+      min-width: 74px;
+      background-color: #0f172a;
+      color: #f8fafc;
+      border: 1px solid #475569;
+      border-radius: 10px;
+      padding: 0 10px;
+      font-size: 16px;
+      font-weight: 700;
+      text-align: center;
+      cursor: pointer;
+    }
+
+    .point-select:focus {
+      outline: none;
+      border-color: #38bdf8;
+    }
+
+    .btn-confirm-add {
+      flex: 1;
+      height: 38px;
+      background-color: #16a34a;
+      color: #ffffff;
+      border: none;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 700;
+      padding: 0 12px;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: background-color 0.15s, transform 0.1s;
+    }
+
+    .btn-confirm-add:active {
+      transform: scale(0.96);
+      background-color: #15803d;
+    }
+
+    /* Egg Counter Box: Middle Vertically, Next to Side (Right Edge), Not in Center */
+    .egg-box {
+      position: fixed;
+      right: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 30;
+      background-color: #1e293b;
+      border: 2px solid #f59e0b;
+      border-radius: 12px;
+      padding: 7px 11px;
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+      cursor: pointer;
+      transition: transform 0.1s, border-color 0.15s;
+    }
+
+    .egg-box:active {
+      transform: translateY(-50%) scale(0.95);
+    }
+
+    .egg-emoji,
+    .egg-number {
+      font-size: 22px;
+      line-height: 1;
+      font-weight: 800;
+    }
+
+    .egg-number {
+      color: #fbbf24;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background-color: rgba(2, 6, 23, 0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 20px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background-color: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 18px;
+      width: 100%;
+      max-width: 360px;
+      max-height: 80dvh;
+      display: flex;
+      flex-direction: column;
+      padding: 18px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .modal-title {
+      font-size: 17px;
+      font-weight: 800;
+      color: #f8fafc;
+    }
+
+    .modal-close {
+      background: #334155;
+      border: none;
+      color: #cbd5e1;
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .even-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .even-btn {
+      background-color: #0f172a;
+      border: 1px solid #334155;
+      color: #f8fafc;
+      border-radius: 10px;
+      padding: 12px 0;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color 0.1s, border-color 0.1s;
+    }
+
+    .even-btn.selected {
+      background-color: #f59e0b;
+      border-color: #fbbf24;
+      color: #0f172a;
+    }
+
+    .even-btn:active {
+      transform: scale(0.95);
+    }
+
+    .reset-text {
+      font-size: 15px;
+      color: #cbd5e1;
+      margin: 0 0 18px;
+      line-height: 1.4;
+    }
+
+    .reset-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+    }
+
+    .btn-modal-cancel {
+      background-color: #334155;
+      color: #f8fafc;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-modal-confirm {
+      background-color: #dc2626;
+      color: #ffffff;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <!-- Top Header: Undo on Left, Title Center, Reset on Right -->
+    <header class="header">
+      <button id="undo-btn" class="btn-header btn-undo" disabled>Undo</button>
+      <div class="header-title">Scoreboard for 101</div>
+      <button id="reset-btn" class="btn-header btn-reset">Reset</button>
+    </header>
+
+    <!-- Main Scoreboard -->
+    <main class="teams-wrapper">
+      <!-- Team 1 -->
+      <section class="team-card">
+        <div class="team-name-row">
+          <input id="name-0" class="team-name-input" type="text" value="Team 1" aria-label="Team 1 Name" />
+        </div>
+        <div class="score-display-area">
+          <span id="score-0" class="main-score">0</span>
+          <span id="prev-0" class="prev-score"></span>
+        </div>
+        <div class="action-row">
+          <button id="plus-0" class="btn-plus" aria-label="Add points to Team 1">+</button>
+          <div id="selector-space-0" class="inline-selector-space hidden">
+            <select id="select-0" class="point-select" aria-label="Select points for Team 1"></select>
+            <button id="confirm-0" class="btn-confirm-add">add 1</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Team 2 -->
+      <section class="team-card">
+        <div class="team-name-row">
+          <input id="name-1" class="team-name-input" type="text" value="Team 2" aria-label="Team 2 Name" />
+        </div>
+        <div class="score-display-area">
+          <span id="score-1" class="main-score">0</span>
+          <span id="prev-1" class="prev-score"></span>
+        </div>
+        <div class="action-row">
+          <button id="plus-1" class="btn-plus" aria-label="Add points to Team 2">+</button>
+          <div id="selector-space-1" class="inline-selector-space hidden">
+            <select id="select-1" class="point-select" aria-label="Select points for Team 2"></select>
+            <button id="confirm-1" class="btn-confirm-add">add 1</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Side Egg Counter Rectangle (Vertical Middle, Right Side, Number Only on the Right) -->
+  <button id="egg-box" class="egg-box" aria-label="Egg counter">
+    <span class="egg-emoji">🥚</span>
+    <span id="egg-value" class="egg-number">0</span>
+  </button>
+
+  <!-- Even Numbers Modal for Egg Counter (0 to 102) -->
+  <div id="egg-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <span class="modal-title">🥚 Select Even Number</span>
+        <button id="close-egg-modal" class="modal-close" aria-label="Close">✕</button>
+      </div>
+      <div id="even-grid" class="even-grid"></div>
+    </div>
+  </div>
+
+  <!-- Reset Confirmation Modal -->
+  <div id="reset-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <span class="modal-title">Reset Game?</span>
+        <button id="close-reset-modal" class="modal-close" aria-label="Close">✕</button>
+      </div>
+      <p class="reset-text">This will reset both team scores and the egg counter back to 0.</p>
+      <div class="reset-actions">
+        <button id="cancel-reset" class="btn-modal-cancel">Cancel</button>
+        <button id="confirm-reset" class="btn-modal-confirm">Reset All</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "scoreboard_101_state_v2";
+
+    let state = {
+      names: ["Team 1", "Team 2"],
+      scores: [0, 0],
+      prevScores: [null, null],
+      egg: 0,
+      history: []
+    };
+
+    let activeSelector = null;
+
+    // Load saved state
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && Array.isArray(parsed.scores)) {
+          state = { ...state, ...parsed };
+        }
+      }
+    } catch (e) {}
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    // Populate 1 to 102 point dropdowns
+    [0, 1].forEach((idx) => {
+      const selectEl = document.getElementById(`select-${idx}`);
+      const confirmBtn = document.getElementById(`confirm-${idx}`);
+      for (let i = 1; i <= 102; i++) {
+        const opt = document.createElement("option");
+        opt.value = i;
+        opt.textContent = i;
+        selectEl.appendChild(opt);
+      }
+      selectEl.addEventListener("change", () => {
+        confirmBtn.textContent = `add ${selectEl.value}`;
+      });
+    });
+
+    // Populate even numbers 0 to 102 for egg modal
+    const evenGrid = document.getElementById("even-grid");
+    for (let n = 0; n <= 102; n += 2) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "even-btn";
+      btn.textContent = n;
+      btn.dataset.val = n;
+      btn.addEventListener("click", () => {
+        pushHistory();
+        state.egg = n;
+        saveState();
+        render();
+        closeEggModal();
+      });
+      evenGrid.appendChild(btn);
+    }
+
+    function pushHistory() {
+      state.history.push({
+        scores: [...state.scores],
+        prevScores: [...state.prevScores],
+        egg: state.egg
+      });
+      if (state.history.length > 50) {
+        state.history.shift();
+      }
+    }
+
+    function render() {
+      [0, 1].forEach((idx) => {
+        const nameInput = document.getElementById(`name-${idx}`);
+        if (document.activeElement !== nameInput) {
+          nameInput.value = state.names[idx];
+        }
+        document.getElementById(`score-${idx}`).textContent = state.scores[idx];
+        const prevEl = document.getElementById(`prev-${idx}`);
+        prevEl.textContent = state.prevScores[idx] !== null ? `(${state.prevScores[idx]})` : "";
+
+        const plusBtn = document.getElementById(`plus-${idx}`);
+        const spaceEl = document.getElementById(`selector-space-${idx}`);
+        if (activeSelector === idx) {
+          plusBtn.classList.add("active");
+          plusBtn.textContent = "✕";
+          spaceEl.classList.remove("hidden");
+        } else {
+          plusBtn.classList.remove("active");
+          plusBtn.textContent = "+";
+          spaceEl.classList.add("hidden");
+        }
+      });
+
+      document.getElementById("egg-value").textContent = state.egg;
+      document.getElementById("undo-btn").disabled = state.history.length === 0;
+
+      document.querySelectorAll(".even-btn").forEach((btn) => {
+        btn.classList.toggle("selected", Number(btn.dataset.val) === state.egg);
+      });
+    }
+
+    // Team Name Editing
+    [0, 1].forEach((idx) => {
+      const input = document.getElementById(`name-${idx}`);
+      input.addEventListener("input", () => {
+        state.names[idx] = input.value;
+        saveState();
+      });
+      input.addEventListener("blur", () => {
+        if (!input.value.trim()) {
+          state.names[idx] = `Team ${idx + 1}`;
+          input.value = state.names[idx];
+          saveState();
+        }
+      });
+    });
+
+    // Plus Button Toggle & Add Confirmation
+    [0, 1].forEach((idx) => {
+      document.getElementById(`plus-${idx}`).addEventListener("click", () => {
+        if (activeSelector === idx) {
+          activeSelector = null;
+        } else {
+          activeSelector = idx;
+          const selectEl = document.getElementById(`select-${idx}`);
+          document.getElementById(`confirm-${idx}`).textContent = `add ${selectEl.value}`;
+        }
+        render();
+      });
+
+      document.getElementById(`confirm-${idx}`).addEventListener("click", () => {
+        const pts = Number(document.getElementById(`select-${idx}`).value);
+        if (!isNaN(pts) && pts >= 1 && pts <= 102) {
+          pushHistory();
+          state.prevScores[idx] = state.scores[idx];
+          state.scores[idx] += pts;
+          activeSelector = null;
+          saveState();
+          render();
+        }
+      });
+    });
+
+    // Undo Button
+    document.getElementById("undo-btn").addEventListener("click", () => {
+      if (state.history.length === 0) return;
+      const last = state.history.pop();
+      state.scores = last.scores;
+      state.prevScores = last.prevScores;
+      state.egg = last.egg;
+      activeSelector = null;
+      saveState();
+      render();
+    });
+
+    // Egg Modal Controls
+    const eggModal = document.getElementById("egg-modal");
+    function closeEggModal() {
+      eggModal.classList.remove("open");
+    }
+    document.getElementById("egg-box").addEventListener("click", () => {
+      eggModal.classList.add("open");
+    });
+    document.getElementById("close-egg-modal").addEventListener("click", closeEggModal);
+    eggModal.addEventListener("click", (e) => {
+      if (e.target === eggModal) closeEggModal();
+    });
+
+    // Reset Modal Controls
+    const resetModal = document.getElementById("reset-modal");
+    function closeResetModal() {
+      resetModal.classList.remove("open");
+    }
+    document.getElementById("reset-btn").addEventListener("click", () => {
+      resetModal.classList.add("open");
+    });
+    document.getElementById("close-reset-modal").addEventListener("click", closeResetModal);
+    document.getElementById("cancel-reset").addEventListener("click", closeResetModal);
+    resetModal.addEventListener("click", (e) => {
+      if (e.target === resetModal) closeResetModal();
+    });
+    document.getElementById("confirm-reset").addEventListener("click", () => {
+      pushHistory();
+      state.scores = [0, 0];
+      state.prevScores = [null, null];
+      state.egg = 0;
+      activeSelector = null;
+      saveState();
+      render();
+      closeResetModal();
+    });
+
+    // Inline PWA Manifest + App Icon + Offline Service Worker
+    (function setupPWA() {
+      const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+        <rect width="512" height="512" rx="112" fill="#0f172a"/>
+        <rect x="28" y="28" width="456" height="456" rx="92" fill="#1e293b" stroke="#3b82f6" stroke-width="14"/>
+        <text x="256" y="275" font-family="sans-serif" font-weight="900" font-size="180" fill="#ffffff" text-anchor="middle">101</text>
+        <text x="256" y="375" font-family="sans-serif" font-weight="700" font-size="54" fill="#38bdf8" text-anchor="middle" letter-spacing="6">SCORE</text>
+      </svg>`;
+      const iconUrl = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgIcon);
+      document.getElementById("apple-icon").href = iconUrl;
+
+      const manifest = {
+        name: "Scoreboard for 101",
+        short_name: "101 Score",
+        start_url: "./",
+        display: "standalone",
+        background_color: "#0f172a",
+        theme_color: "#0f172a",
+        icons: [
+          {
+            src: iconUrl,
+            sizes: "512x512",
+            type: "image/svg+xml",
+            purpose: "any maskable"
+          }
+        ]
+      };
+      const manifestBlob = new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" });
+      document.getElementById("manifest-link").href = URL.createObjectURL(manifestBlob);
+
+      if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+        const swCode = `
+          const CACHE_NAME = 'scoreboard-101-v2';
+          self.addEventListener('install', (e) => {
+            e.waitUntil(
+              caches.open(CACHE_NAME).then((cache) => cache.addAll([self.location.href]))
+            );
+            self.skipWaiting();
+          });
+          self.addEventListener('activate', (e) => {
+            e.waitUntil(self.clients.claim());
+          });
+          self.addEventListener('fetch', (e) => {
+            e.respondWith(
+              caches.match(e.request).then((res) => res || fetch(e.request).then((fetchRes) => {
+                const copy = fetchRes.clone();
+                caches.open(CACHE_NAME).then((cache) => cache.put(e.request, copy));
+                return fetchRes;
+              }).catch(() => caches.match(self.location.href)))
+            );
+          });
+        `;
+        const swBlob = new Blob([swCode], { type: "application/javascript" });
+        navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
+      }
+    })();
+
+    render();
+  </script>
+</body>
+</html>
